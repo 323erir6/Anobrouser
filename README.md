@@ -1,36 +1,79 @@
 # Anobrouser
 
-Локальна оболонка для сайтів і HTML-файлів із веб-інтерфейсом на Chromium.
+[Русская версия](#русская-версия)
 
-## Портативна версія для Windows x64
+A local Chromium-based browser shell for websites and HTML files.
 
-Завантажте ZIP із [Releases](../../releases/latest), розпакуйте весь архів у папку, доступну для запису, і відкрийте `Anobrouser.exe`. Electron уже входить до архіву. Інсталяція, Node.js і права адміністратора для запуску не потрібні. Під час запуску програма створить папку `Data` поруч із файлом EXE для локальних налаштувань і даних Chromium. Поширюйте оригінальний ZIP, щоб не ділитися цими даними.
+## Windows x64 portable edition
 
-## Керування
+Download the ZIP from [Releases](../../releases/latest), extract the entire archive into a folder you can write to, and open `Anobrouser.exe`. The archive includes Electron. You can run the app without installation, Node.js, or administrator privileges. On first launch, Anobrouser creates a `Data` folder next to the executable for local settings and Chromium data. Share the original ZIP to keep that data private.
 
-Вставте в адресний рядок адресу сайту або повний шлях до файлу `.html` чи `.htm`. Вставлена адреса відкривається автоматично. Введену вручну адресу можна підтвердити клавішею **Enter** або кнопкою **Open**. Підтримуються шляхи з пробілами та лапками. Якщо видалити адресу до порожнього рядка, поточна сторінка закриється.
+## Using Anobrouser
 
-- **+** або **Ctrl+T** відкриває вкладку, **Ctrl+Tab** і **Ctrl+Shift+Tab** перемикають вкладки, **Ctrl+W** закриває поточну. Кожна вкладка має власну історію й сеанс. За умовчанням фонові вкладки зберігають стан сторінки й продовжують виконувати таймери та анімації без стандартних подій втрати фокусу чи видимості.
-- **F11** перемикає повний екран оболонки. **Esc** повертає віконний режим. За стандартних параметрів захисту геометрії ручна зміна розміру, максимізація та **F11** масштабують зображення сторінки без зміни її області перегляду в CSS-пікселях. За потреби оболонка додає поля, щоб зберегти пропорції.
-- **Ctrl+L** виділяє адресу. **F5** або **Ctrl+R** перезавантажує сторінку.
-- **Очистити** закриває сайт і відкидає поточний профіль із cookies, сховищем і навігацією.
+Paste a website URL or the full path to an `.html` or `.htm` file into the address bar to open it automatically. If you type the address, press **Enter** or click **Open**. The address bar accepts paths with spaces and paths surrounded by quotes. Clearing the address bar closes the current page.
 
-Кнопка **Site data** відкриває окрему панель праворуч від вікна браузера. Вона показує значення браузерних API та заголовки 40 останніх вихідних запитів поточної вкладки. Кнопка **Settings** відкриває окремий екран налаштувань на всю область браузера. Доступні вісім тем та англійська, українська й російська мови. Англійська використовується за замовчуванням. Зміни захисту застосовуються кнопкою **Apply**, яка перезавантажує відкриті сторінки.
+- **+** or **Ctrl+T** opens a tab. **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs, and **Ctrl+W** closes the current tab. Each tab has its own history and session. By default, background tabs retain their page state and keep timers and animations running without standard focus-loss or visibility-change events.
+- **F11** toggles browser fullscreen, and **Esc** returns to windowed mode. With default geometry protection, resizing, maximizing, or pressing **F11** scales the page while keeping its viewport size in CSS pixels. Anobrouser adds margins when needed to preserve the aspect ratio.
+- **Ctrl+L** selects the address. **F5** or **Ctrl+R** reloads the page.
+- **Clear session** closes the site and discards the current profile, including its cookies, storage, and navigation history.
 
-Перемикач **Live manual controls** у розділі **Protection** додає до кожного пункту бічної панелі режим і, де потрібно, поля для власних значень. Значення застосовуються до відкритих сторінок без перезавантаження. **Automatic** використовує звичайний перемикач цього пункту. Вимкнення ручного режиму відновлює звичайний захист і зберігає введені значення в конфігурації. Для дозволів і WebRTC зміни керують наступними запитами та з’єднаннями.
+**Site data** opens a separate panel to the right of the browser window. It shows browser API values and the headers of the current tab's 40 most recent outgoing requests. **Settings** opens a full-window settings page. You can choose from eight themes and use the interface in English, Ukrainian, or Russian. English is the default. **Apply** saves protection changes and reloads open pages.
 
-**Paste and clipboard** за замовчуванням обробляє **Ctrl+V** та **Shift+Insert** як введення звичайного тексту. Сторінці доступний введений текст. Пряме читання системного буфера через API заблоковане навіть за звичайного вставлення. Режим **Custom value** дає сайту окремий заданий текст через API буфера.
+**Live manual controls** under **Protection** adds a mode selector to each item in the side panel and shows fields for custom values where applicable. Changes take effect in open pages without reloading. **Automatic** follows the item's standard protection toggle. Turning off manual controls restores the standard behavior and keeps your custom values in the settings. Permission and WebRTC changes apply to subsequent requests and connections.
 
-За замовчуванням сайт бачить один віртуальний монітор. У **Screen and window dimensions → Custom value** можна задати до восьми моніторів, роздільну здатність кожного та активний монітор. Віртуальне вікно може заповнювати цей монітор, мати заданий розмір або підлаштовуватися до фізичного розміру вікна в межах віртуального монітора. Бічна панель тимчасово ховається при переміщенні браузера, якщо праворуч бракує місця.
+By default, **Paste and clipboard** handles **Ctrl+V** and **Shift+Insert** as ordinary text input. The page receives the entered text. Direct access to the system clipboard through the Clipboard API stays blocked even with standard paste. **Custom value** lets you set separate text for the site to read through the API.
 
-Коли сайт вмикає HTML-повноекранний режим, він отримує однакову стандартну роздільну здатність для області сторінки й активного віртуального монітора. За умовчанням **Settings → Appearance → Site fullscreen resolution** вибирає найближчий стандартний розмір автоматично. Тут можна також задати фіксований розмір від 1280 × 720 до 3840 × 2160. У віконному режимі Anobrouser підлаштовує пропорції вікна під сторінку в межах робочої області монітора. Ручна зміна розміру масштабує зображення зі збереженням вибраної роздільної здатності для сайту.
+By default, sites see one virtual monitor. Under **Screen and window dimensions → Custom value**, you can configure up to eight monitors, set each resolution, and pick the active monitor. The virtual window can fill that monitor, use a fixed size, or follow the physical browser window within the virtual monitor's bounds. The side panel temporarily hides when there is too little room to the right of the browser as you move it.
 
-Anobrouser за замовчуванням обчислює екранні координати подій миші з локальної позиції у сторінці або фреймі та віртуальної позиції вікна. Зміщення курсора обчислюється в локальних координатах. Для повернення координат Chromium вимкніть **Virtual mouse coordinates** у пункті **Pointer leaving the page** бічної панелі з увімкненим ручним керуванням.
+When a site enters HTML fullscreen, it sees the same standard resolution for the page viewport and the active virtual monitor. Under **Settings → Appearance → Site fullscreen resolution**, the default picks the closest standard size automatically. You can also select a fixed size from 1280 × 720 to 3840 × 2160. In windowed mode, Anobrouser fits the window to the page's aspect ratio within the monitor's work area. Resizing the window scales the image while preserving the selected resolution for the site.
 
-За умовчанням Anobrouser приховує стандартні сигнали фокуса, видимості, геометрії вікна й виходу курсора за межі сторінки. Оболонка прибирає `Referer` і власну назву з User-Agent, обмежує прямий UDP у WebRTC та блокує дозволи на геолокацію, камеру, мікрофон, захоплення екрана, визначення бездіяльності й читання буфера обміну. Сеанс сайту й журнал запитів зберігаються в пам’яті. Параметри теми, мови й захисту портативної версії зберігаються у `Data\preferences.json`.
+By default, Anobrouser calculates the screen coordinates of mouse events from the pointer's local position in the page or frame and the virtual window position. It measures pointer movement in local coordinates. To restore Chromium's coordinates, enable live manual controls and turn off **Virtual mouse coordinates** under **Pointer leaving the page** in the side panel.
 
-Сайт бачить IP-адресу, мережеві запити та взаємодію всередині сторінки. Він може аналізувати паузи та інші непрямі ознаки. Сторінки з окремими вікнами входу чи обов’язковими дозволами можуть працювати частково.
+By default, Anobrouser hides standard signals related to focus, visibility, window geometry, and the pointer leaving the page. It strips the `Referer` header and removes its own name from the User-Agent, limits direct UDP in WebRTC, and blocks permission requests for geolocation, the camera, microphone, screen capture, idle detection, and clipboard reads. Site sessions and the request log stay in memory. The portable edition stores theme, language, and protection settings in `Data\preferences.json`.
 
-## Збирання з коду
+Sites can see your IP address, network requests, and interactions within the page. They can also analyze pauses and other indirect signals. Some sites that require separate sign-in windows or blocked permissions may work only in part.
 
-На Windows x64 із Node.js 22.12 або новішим виконайте `npm ci`, щоб установити залежності. Для запуску з коду використовуйте `npm start` або `Start.cmd`. Команда `npm test` запускає тести у Windows. Команда `npm run package:windows` створює портативний ZIP у каталозі `dist`.
+## Building from source
+
+On Windows x64 with Node.js 22.12 or newer, run `npm ci` to install dependencies. Use `npm start` or `Start.cmd` to run the app from source. Run `npm test` to run the Windows tests. Run `npm run package:windows` to build the portable ZIP in `dist`.
+
+---
+
+## Русская версия
+
+[English version](#anobrouser)
+
+Локальная оболочка на базе Chromium для сайтов и HTML-файлов.
+
+### Портативная версия для Windows x64
+
+Скачайте ZIP-архив из раздела [Releases](../../releases/latest), полностью распакуйте его в папку с правом записи и откройте `Anobrouser.exe`. Electron уже входит в архив. Приложение запускается без установки, Node.js и прав администратора. При первом запуске Anobrouser создаёт папку `Data` рядом с исполняемым файлом для локальных настроек и данных Chromium. Делитесь исходным ZIP-архивом, чтобы сохранить эти данные в тайне.
+
+### Управление
+
+Вставьте в адресную строку адрес сайта или полный путь к файлу `.html` или `.htm`. Вставленный адрес откроется автоматически. Если вводите адрес вручную, нажмите **Enter** или кнопку **Открыть**. Поддерживаются пути с пробелами и пути в кавычках. Если очистить адресную строку, текущая страница закроется.
+
+- **+** или **Ctrl+T** открывает вкладку. **Ctrl+Tab** и **Ctrl+Shift+Tab** переключают вкладки, а **Ctrl+W** закрывает текущую. У каждой вкладки своя история и свой сеанс. По умолчанию фоновые вкладки сохраняют состояние страницы и продолжают выполнять таймеры и анимации без стандартных событий потери фокуса и изменения видимости.
+- **F11** переключает полноэкранный режим браузера, а **Esc** возвращает оконный режим. При настройках защиты геометрии по умолчанию изменение размера окна, его разворачивание и нажатие **F11** масштабируют изображение страницы и сохраняют размер области просмотра в CSS-пикселях. При необходимости Anobrouser добавляет поля, чтобы сохранить пропорции.
+- **Ctrl+L** выделяет адрес. **F5** или **Ctrl+R** перезагружает страницу.
+- **Очистить сеанс** закрывает сайт и удаляет текущий профиль вместе с файлами cookie, хранилищем и историей навигации.
+
+Кнопка **Данные сайта** открывает отдельную панель справа от окна браузера. В ней отображаются значения браузерных API и заголовки 40 последних исходящих запросов текущей вкладки. Кнопка **Настройки** открывает страницу настроек на всю область окна. Доступны восемь тем и интерфейс на английском, украинском или русском языке. По умолчанию используется английский. Кнопка **Применить** сохраняет изменения защиты и перезагружает открытые страницы.
+
+Переключатель **Ручное управление в реальном времени** в разделе **Защита** добавляет к каждому пункту боковой панели выбор режима и поля для своих значений там, где они предусмотрены. Изменения вступают в силу на открытых страницах без перезагрузки. Режим **Автоматически** использует обычный переключатель защиты. При отключении ручного управления восстанавливается обычное поведение, а введённые значения сохраняются в настройках. Изменения разрешений и WebRTC действуют на последующие запросы и соединения.
+
+По умолчанию **Вставка и буфер обмена** обрабатывает **Ctrl+V** и **Shift+Insert** как обычный ввод текста. Страница получает введённый текст. Прямой доступ к системному буферу обмена через API остаётся заблокированным и при обычной вставке. В режиме **Своё значение** можно задать отдельный текст, который сайт сможет прочитать через API.
+
+По умолчанию сайты видят один виртуальный монитор. В разделе **Размеры экрана и окна → Своё значение** можно настроить до восьми мониторов, задать разрешение каждого и выбрать активный монитор. Виртуальное окно может заполнять этот монитор, иметь фиксированный размер или подстраиваться под размер физического окна браузера в пределах виртуального монитора. При перемещении браузера боковая панель временно скрывается, если справа не хватает места.
+
+Когда сайт включает полноэкранный режим HTML, он видит одинаковое стандартное разрешение для области просмотра и активного виртуального монитора. Параметр **Настройки → Внешний вид → Разрешение полного экрана сайта** по умолчанию автоматически выбирает ближайший стандартный размер. Здесь также можно выбрать фиксированный размер от 1280 × 720 до 3840 × 2160. В оконном режиме Anobrouser подстраивает пропорции окна под страницу в пределах рабочей области монитора. При изменении размера окна изображение масштабируется, а выбранное разрешение для сайта сохраняется.
+
+По умолчанию Anobrouser вычисляет экранные координаты событий мыши по локальной позиции указателя на странице или во фрейме и виртуальной позиции окна. Перемещение указателя вычисляется в локальных координатах. Чтобы вернуть координаты Chromium, включите ручное управление и отключите **Виртуальные координаты мыши** в пункте **Выход курсора за пределы** боковой панели.
+
+По умолчанию Anobrouser скрывает стандартные сигналы фокуса, видимости, геометрии окна и выхода указателя за пределы страницы. Оболочка удаляет заголовок `Referer` и своё название из User-Agent, ограничивает прямой UDP в WebRTC и блокирует запросы разрешений на геолокацию, доступ к камере и микрофону, захват экрана, определение состояния бездействия и чтение буфера обмена. Сеансы сайтов и журнал запросов хранятся в памяти. Настройки темы, языка и защиты портативной версии сохраняются в `Data\preferences.json`.
+
+Сайты видят ваш IP-адрес, сетевые запросы и действия на странице. Они также могут анализировать паузы и другие косвенные признаки. Некоторые сайты, которым нужны отдельные окна для входа или заблокированные разрешения, могут работать лишь частично.
+
+### Сборка из исходного кода
+
+В Windows x64 с Node.js 22.12 или новее выполните `npm ci`, чтобы установить зависимости. Для запуска из исходного кода используйте `npm start` или `Start.cmd`. Команда `npm test` запускает тесты в Windows. Команда `npm run package:windows` собирает портативный ZIP-архив в каталоге `dist`.
