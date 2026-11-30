@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Anobrouser</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="strings.js" defer></script>
+  <script src="controls.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+<body class="settings-body">
+  <header class="settings-header">
+    <button id="close-settings" class="back-settings" type="button">
+      <span aria-hidden="true">←</span><span data-text="backToBrowser">Back to browser</span>
+    </button>
+    <img src="assets/anobrouser.png" width="32" height="32" alt="Anobrouser">
+  </header>
+  <div class="settings-layout">
+    <nav class="settings-navigation" data-label="settings">
+      <button type="button" class="settings-link" data-section="appearance" aria-current="true"><span data-text="appearance">Appearance</span></button>
+      <button type="button" class="settings-link" data-section="language"><span data-text="language">Interface language</span></button>
+      <button type="button" class="settings-link" data-section="protection"><span data-text="protections">Protection</span></button>
+    </nav>
+    <main class="settings-content" id="settings-content">
+      <h1 data-text="settings">Settings</h1>
+      <section id="appearance" aria-labelledby="theme-heading">
+        <h2 id="theme-heading" data-text="theme">Theme</h2>
+        <div class="theme-grid" id="themes"></div>
+        <label class="fullscreen-setting" for="fullscreen-resolution">
+          <span data-text="fullscreenResolution">Site fullscreen resolution</span>
+          <select id="fullscreen-resolution">
+            <option value="auto" data-text="auto">Automatic</option>
+            <option value="1280x720">1280 × 720</option>
+            <option value="1600x900">1600 × 900</option>
+            <option value="1920x1080">1920 × 1080</option>
+            <option value="2560x1440">2560 × 1440</option>
+            <option value="3840x2160">3840 × 2160</option>
+          </select>
+        </label>
+      </section>
+      <section id="language" aria-labelledby="language-heading">
+        <h2 id="language-heading" data-text="language">Interface language</h2>
+        <div class="language-grid" id="languages">
+          <button type="button" class="language-choice" data-language="en" lang="en">English</button>
+          <button type="button" class="language-choice" data-language="uk" lang="uk">Українська</button>
+          <button type="button" class="language-choice" data-language="ru" lang="ru">Русский</button>
+        </div>
+      </section>
+      <section id="protection" aria-labelledby="protection-heading">
+        <h2 id="protection-heading" data-text="protections">Protection</h2>
+        <label class="switch-row manual-setting">
+          <span class="setting-copy">
+            <span id="manual-mode-label" class="setting-name" data-text="manualMode">Live manual controls</span>
+            <span class="setting-value" data-text="manualHelp">Edit the values the site sees from the side panel without reloading.</span>
+          </span>
+          <input type="checkbox" id="manual-mode" class="switch-input" role="switch" aria-labelledby="manual-mode-label">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <div id="protections" class="settings-protections"></div>
+      </section>
+    </main>
+  </div>
+  <footer class="settings-footer" hidden>
+    <p id="settings-note" role="status"></p>
+    <button class="open" id="apply" type="button">Apply</button>
+  </footer>
+</body>
+</html>

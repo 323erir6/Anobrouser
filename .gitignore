@@ -1,0 +1,6 @@
+node_modules/
+/dist/
+/Data/
+preferences.json
+preferences.json.*.tmp
+.env*

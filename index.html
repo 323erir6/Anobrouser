@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Anobrouser</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="strings.js" defer></script>
+  <script src="ui.js" defer></script>
+</head>
+<body>
+  <nav class="tabs-bar" aria-label="Tabs">
+    <div class="tab-strip" id="tab-strip" role="tablist" data-label="tabs"></div>
+    <button class="icon new-tab" type="button" data-command="new-tab" data-label="newTab" aria-label="New tab" aria-keyshortcuts="Control+T">+</button>
+  </nav>
+  <header class="toolbar">
+    <form id="address-form" class="toolbar-row">
+      <img class="toolbar-brand" src="assets/anobrouser.png" alt="" title="Anobrouser">
+      <div class="toolbar-group navigation">
+        <button class="icon" type="button" data-command="back" data-label="back" aria-label="Back" disabled>←</button>
+        <button class="icon" type="button" data-command="forward" data-label="forward" aria-label="Forward" disabled>→</button>
+        <button class="icon" type="button" data-command="reload" data-label="reload" aria-label="Reload" disabled>↻</button>
+      </div>
+      <div class="address-field">
+        <label class="screen-reader-only" for="address" data-text="address">Website address or HTML file path</label>
+        <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+        <button class="open" type="submit" data-text="open">Open</button>
+      </div>
+      <div class="toolbar-group tools">
+        <button class="icon" type="button" data-command="fullscreen" data-label="fullscreen" aria-label="Fullscreen" disabled>⛶</button>
+        <button class="icon" type="button" data-command="clear" data-label="clear" aria-label="Clear session" disabled>⌫</button>
+        <button class="icon" type="button" data-command="privacy" data-label="privacy" aria-label="Site data" aria-expanded="false"><span class="drawer-icon" aria-hidden="true"></span></button>
+        <button class="icon gear" type="button" data-command="settings" data-label="settings" aria-label="Settings" aria-expanded="false">⚙</button>
+      </div>
+    </form>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+  </header>
+
+  <main class="welcome">
+    <div class="wordmark">
+      <img class="brand-mark" src="assets/anobrouser.png" alt="">
+      <h1>Anobrouser</h1>
+    </div>
+  </main>
+</body>
+</html>

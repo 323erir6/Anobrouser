@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Anobrouser</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="strings.js" defer></script>
+  <script src="controls.js" defer></script>
+  <script src="manual-options.js" defer></script>
+  <script src="manual-controls.js" defer></script>
+  <script src="panel.js" defer></script>
+</head>
+<body class="panel-body">
+  <header class="panel-heading">
+    <h1 id="panel-title" data-text="privacy">Site data</h1>
+    <button id="close-panel" class="icon" type="button" data-label="close" aria-label="Close">×</button>
+  </header>
+  <main class="panel-content">
+    <section aria-labelledby="protections-heading">
+      <h2 id="protections-heading" data-text="protections">Protection</h2>
+      <div id="protections" class="panel-card"></div>
+    </section>
+
+    <section id="exposure" aria-labelledby="exposure-heading">
+      <h2 id="exposure-heading" data-text="otherData">Other data</h2>
+      <dl id="other-values" class="panel-card readings"></dl>
+    </section>
+
+    <section id="network" aria-labelledby="network-heading">
+      <h2 id="network-heading" data-text="network">Outgoing HTTP headers</h2>
+      <p id="request-empty" class="empty" data-text="noRequests">No requests yet</p>
+      <div id="requests" class="requests"></div>
+    </section>
+  </main>
+  <footer class="panel-footer" id="panel-footer" hidden>
+    <p id="apply-note" role="status">Applying changes reloads the page.</p>
+    <button class="open" id="apply" type="button">Apply</button>
+  </footer>
+</body>
+</html>
