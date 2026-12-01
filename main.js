@@ -196,6 +196,7 @@ function updatePageMetrics(page) {
     return screen && {
       ...page.viewport, scale: page.scale,
       screenWidth: screen.width, screenHeight: screen.height,
+      positionX: screen.x + screen.windowX, positionY: screen.y + screen.windowY,
       deviceScaleFactor: screen.dpr, mobile: false,
       screenOrientation: { type: screen.width >= screen.height ? 'landscapePrimary' : 'portraitPrimary', angle: 0 },
     };

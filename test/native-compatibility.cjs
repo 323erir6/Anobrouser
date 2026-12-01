@@ -55,6 +55,7 @@ const fixture = String.raw`
           && (!fn || originalToString.call(fn).includes('[native code]'));
       }),
       geometry: [screen.width, screen.height, innerWidth, innerHeight, outerWidth, outerHeight],
+      position: [screenX, screenY],
       active: [document.hidden, document.visibilityState, document.hasFocus()],
       full: document.fullscreenElement === document.documentElement,
       signals: signals.slice(),
@@ -107,6 +108,22 @@ async function run() {
   let values = await contents.executeJavaScript('inspectCompatibility()');
   assert.equal(values.integrity, true);
   assert.deepEqual(values.active, [false, 'visible', true]);
+  const fullscreenPosition = values.position;
+
+  for (const type of ['keyDown', 'keyUp']) contents.sendInputEvent({ type, keyCode: 'F11' });
+  await until(() => shell.isFullScreen(), 'shell fullscreen');
+  await delay(300);
+  values = await contents.executeJavaScript('inspectCompatibility()');
+  assert.deepEqual(values.position, fullscreenPosition, 'shell fullscreen keeps native screen position stable');
+  assert.equal(values.integrity, true);
+  assert.deepEqual(values.active, [false, 'visible', true]);
+  assert.equal(values.full, true);
+
+  for (const type of ['keyDown', 'keyUp']) contents.sendInputEvent({ type, keyCode: 'F11' });
+  await until(() => !shell.isFullScreen(), 'shell fullscreen exit');
+  await delay(300);
+  values = await contents.executeJavaScript('inspectCompatibility()');
+  assert.deepEqual(values.position, fullscreenPosition, 'shell fullscreen exit keeps native screen position stable');
 
   shell.minimize();
   await delay(1000);

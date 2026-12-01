@@ -23,7 +23,7 @@ Paste a website URL or the full path to an `.html` or `.htm` file into the addre
 
 **Native API compatibility** under **Protection** is intended for sites that verify browser API descriptors. It uses Chromium's native focus and geometry mechanisms and disables page-level manual substitutions. Network restrictions, permission blocking, popup blocking, download blocking, and private paste remain active. While a site uses HTML fullscreen in this mode, Anobrouser keeps the physical window at the selected standard size and prevents minimizing, maximizing, and resizing so native window geometry stays consistent. Switch to another application or tab when you need to leave the page.
 
-This mode is enabled by default, including after upgrading from version 1.1.0. Disable it only when you need page-level manual substitutions.
+This mode is enabled by default, including after upgrading from version 1.1.0. Browser F11 transitions keep the native page coordinates stable. Disable it only when you need page-level manual substitutions.
 
 By default, **Paste and clipboard** handles **Ctrl+V** and **Shift+Insert** as ordinary text input. The page receives the entered text. Direct access to the system clipboard through the Clipboard API stays blocked even with standard paste. **Custom value** lets you set separate text for the site to read through the API.
 
@@ -68,7 +68,7 @@ On Windows x64 with Node.js 22.12 or newer, run `npm ci` to install dependencies
 
 Переключатель **Совместимость с нативными API** в разделе **Защита** предназначен для сайтов, которые проверяют дескрипторы браузерных API. В этом режиме используются нативные механизмы фокуса и геометрии Chromium, а ручные подмены на уровне страницы отключаются. Сетевые ограничения, блокировка разрешений, всплывающих окон и загрузок, а также приватная вставка остаются активными. Пока сайт использует полноэкранный режим HTML, Anobrouser сохраняет физический размер окна согласно выбранному стандартному разрешению и блокирует сворачивание, разворачивание и изменение размера, чтобы нативная геометрия окна оставалась согласованной. Чтобы покинуть страницу, переключитесь на другое приложение или вкладку.
 
-Этот режим включён по умолчанию, в том числе после обновления с версии 1.1.0. Отключайте его только тогда, когда нужны ручные подмены на уровне страницы.
+Этот режим включён по умолчанию, в том числе после обновления с версии 1.1.0. При переходе окна браузера в режим F11 нативные координаты страницы остаются стабильными. Отключайте его только тогда, когда нужны ручные подмены на уровне страницы.
 
 По умолчанию **Вставка и буфер обмена** обрабатывает **Ctrl+V** и **Shift+Insert** как обычный ввод текста. Страница получает введённый текст. Прямой доступ к системному буферу обмена через API остаётся заблокированным и при обычной вставке. В режиме **Своё значение** можно задать отдельный текст, который сайт сможет прочитать через API.
 
