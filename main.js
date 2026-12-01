@@ -176,7 +176,17 @@ async function prepareActivity(page, reportFailure) {
       }
     }));
   }
-  return { applySensors, update };
+  async function resetPointer() {
+    const reset = `typeof ${binding} === 'function' && (${binding}(null), true)`;
+    await Promise.all(contents.mainFrame.framesInSubtree.map(async (frame) => {
+      try {
+        await frame.executeJavaScript(reset);
+      } catch (error) {
+        if (!contents.isDestroyed() && !frame.detached) throw error;
+      }
+    }));
+  }
+  return { applySensors, update, resetPointer };
 }
 
 function updatePageMetrics(page) {
@@ -250,6 +260,8 @@ async function createWindow() {
   let sampling = false;
   let requestSequence = 0;
   let preferenceUpdates = Promise.resolve();
+  let compatibilityWindowControls = null;
+  let pointerReset;
   function syncToolbar(extra = {}, tab = selected) {
     Object.assign(tab.state, extra);
     if (ui.isDestroyed()) return;
@@ -371,6 +383,7 @@ async function createWindow() {
     if (!old) return;
     tab.page = null;
     tab.navigation++;
+    updateCompatibilityWindowControls();
     window.contentView.removeChildView(old.view);
     if (!old.contents.isDestroyed()) old.contents.close({ waitForBeforeUnload: false });
     void Promise.allSettled([
@@ -502,7 +515,7 @@ async function createWindow() {
     const { contents, policy, nativeAgent } = active;
     const masked = nativeAgent.replace(/\s+(?:Electron|Anobrouser)\/\S+/gi, '');
     policy.wireAgent = policy.agent.mode === 'native' ? nativeAgent : policy.agent.value ?? masked;
-    contents.backgroundThrottling = policy.visibility === null;
+    contents.backgroundThrottling = !(policy.visibility !== null || policy.nativeActive);
     if (contents.getUserAgent() !== policy.wireAgent) contents.setUserAgent(policy.wireAgent);
     if (contents.getWebRTCIPHandlingPolicy() !== policy.webRtc) contents.setWebRTCIPHandlingPolicy(policy.webRtc);
   }
@@ -518,9 +531,43 @@ async function createWindow() {
     return policy;
   }
 
+  function updateCompatibilityWindowControls() {
+    const locked = tabs.some((tab) => tab.page?.htmlFullscreen && tab.page.policy.nativeCompatibility);
+    if (locked && !compatibilityWindowControls) {
+      compatibilityWindowControls = {
+        resizable: window.isResizable(),
+        maximizable: window.isMaximizable(),
+        minimizable: window.isMinimizable(),
+      };
+      window.setResizable(false);
+      window.setMaximizable(false);
+      window.setMinimizable(false);
+    } else if (!locked && compatibilityWindowControls) {
+      const controls = compatibilityWindowControls;
+      compatibilityWindowControls = null;
+      window.setResizable(controls.resizable);
+      window.setMaximizable(controls.maximizable);
+      window.setMinimizable(controls.minimizable);
+    }
+  }
+
   function fitSiteWindow(active) {
     if (window.isFullScreen() || window.isMaximized()) return;
     const before = window.getBounds();
+    if (active.policy.nativeCompatibility) {
+      const { width, height } = active.policy.geometry;
+      const area = screen.getDisplayMatching(before).workArea;
+      if (width <= area.width && height <= area.height) {
+        window.setBounds({
+          width,
+          height,
+          x: Math.max(area.x, Math.min(before.x, area.x + area.width - width)),
+          y: Math.max(area.y, Math.min(before.y, area.y + area.height - height)),
+        });
+        active.siteWindowFit = { before, fitted: window.getBounds() };
+        return;
+      }
+    }
     const [contentWidth, contentHeight] = window.getContentSize();
     const frameWidth = before.width - contentWidth;
     const frameHeight = before.height - contentHeight + toolbarHeight;
@@ -567,6 +614,7 @@ async function createWindow() {
       if (active.htmlFullscreen !== enabled) return;
       active.policy = policyFor(active, preferences);
       setBrowserProtections(active);
+      updateCompatibilityWindowControls();
       if (selected.page === active) {
         if (enabled) fitSiteWindow(active);
         else restoreSiteWindow(active);
@@ -741,6 +789,7 @@ async function createWindow() {
     const protectionChanged = Object.keys(next.protections).some((key) => next.protections[key] !== preferences.protections[key]);
     const manualChanged = next.manualEnabled !== preferences.manualEnabled
       || (next.manualEnabled && JSON.stringify(next.manual) !== JSON.stringify(preferences.manual));
+    const compatibilityChanged = next.nativeCompatibility !== preferences.nativeCompatibility;
     const fullscreenChanged = next.fullscreenResolution !== preferences.fullscreenResolution;
     try {
       store.save(next);
@@ -750,8 +799,8 @@ async function createWindow() {
     }
     preferences = next;
     const affected = tabs.map((tab) => tab.page).filter((active) =>
-      active && (protectionChanged || manualChanged || (fullscreenChanged && active.htmlFullscreen)));
-    const reload = !live && protectionChanged;
+      active && (protectionChanged || manualChanged || compatibilityChanged || (fullscreenChanged && active.htmlFullscreen)));
+    const reload = !live && (protectionChanged || compatibilityChanged);
     panelApplying = reload && affected.length > 0;
     syncPreferences();
     if (!affected.length) return;
@@ -763,8 +812,13 @@ async function createWindow() {
         const policy = policyFor(active, next);
         await active.activity.applySensors(policy);
         if (active !== tab.page) return;
+        const wasCompatible = active.policy.nativeCompatibility;
         active.policy = policy;
         setBrowserProtections(active);
+        if (active.htmlFullscreen && policy.nativeCompatibility && !wasCompatible && active === selected.page) {
+          fitSiteWindow(active);
+        }
+        updateCompatibilityWindowControls();
         await active.activity.update(!reload);
         if (active !== tab.page) return;
         if (active === selected.page) layout();
@@ -828,6 +882,19 @@ async function createWindow() {
     chrome.on('before-input-event', (event, input) => shortcuts(event, input, chrome));
   }
   window.on('resize', () => layout(true));
+  window.on('move', () => {
+    clearTimeout(pointerReset);
+    pointerReset = setTimeout(() => {
+      for (const tab of tabs) {
+        if (tab.page?.activity) void tab.page.activity.resetPointer().catch(tab.page.activityError);
+      }
+    }, 75);
+  });
+  window.on('minimize', (event) => {
+    if (!compatibilityWindowControls) return;
+    event.preventDefault();
+    window.restore();
+  });
   for (const event of ['enter-full-screen', 'leave-full-screen']) {
     window.on(event, () => {
       layout();
@@ -841,6 +908,7 @@ async function createWindow() {
   app.once('before-quit', () => { closing = true; });
   window.on('close', () => {
     closing = true;
+    clearTimeout(pointerReset);
     clearInterval(updatePanel);
     for (const tab of tabs) clearPage(tab);
     if (!dock.window.isDestroyed()) dock.window.destroy();

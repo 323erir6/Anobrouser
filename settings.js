@@ -6,6 +6,7 @@ const note = document.getElementById('settings-note');
 const footer = document.querySelector('.settings-footer');
 const apply = document.getElementById('apply');
 const manualMode = document.getElementById('manual-mode');
+const nativeCompatibility = document.getElementById('native-compatibility');
 const fullscreenResolution = document.getElementById('fullscreen-resolution');
 let preferences;
 let draft = {};
@@ -66,7 +67,9 @@ window.anobrouser.onPreferences(({ preferences: next, settingsOpen, panelApplyin
   text = localize(preferences);
   document.body.classList.toggle('settings-open', settingsOpen);
   manualMode.checked = preferences.manualEnabled;
-  manualMode.disabled = applying;
+  manualMode.disabled = applying || preferences.nativeCompatibility;
+  nativeCompatibility.checked = preferences.nativeCompatibility;
+  nativeCompatibility.disabled = applying;
   fullscreenResolution.value = preferences.fullscreenResolution;
   fullscreenResolution.disabled = applying;
   for (const [key, button] of themeButtons) {
@@ -77,7 +80,7 @@ window.anobrouser.onPreferences(({ preferences: next, settingsOpen, panelApplyin
     button.setAttribute('aria-pressed', String(preferences.language === button.dataset.language));
     button.disabled = applying;
   }
-  drawControls({ protections: preferences.protections, draft, text, applying });
+  drawControls({ protections: preferences.protections, draft, text, applying: applying || preferences.nativeCompatibility });
   renderFooter();
 });
 window.anobrouser.onState((state) => {
@@ -86,5 +89,6 @@ window.anobrouser.onState((state) => {
 });
 apply.addEventListener('click', () => window.anobrouser.command('preferences', { protections: draft }));
 manualMode.addEventListener('change', () => window.anobrouser.command('manual-mode', manualMode.checked));
+nativeCompatibility.addEventListener('change', () => window.anobrouser.command('preferences', { nativeCompatibility: nativeCompatibility.checked }));
 fullscreenResolution.addEventListener('change', () => window.anobrouser.command('preferences', { fullscreenResolution: fullscreenResolution.value }));
 document.getElementById('close-settings').addEventListener('click', () => window.anobrouser.command('close-settings'));

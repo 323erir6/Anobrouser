@@ -29,7 +29,7 @@ function normalizeManual(input, previous) {
 }
 
 function sitePolicy(preferences, virtualScreen) {
-  const { protections, manual, manualEnabled } = preferences;
+  const { protections, manual, manualEnabled, nativeCompatibility } = preferences;
   const mode = (key) => manualEnabled ? manual[key].mode : 'auto';
   const fields = (key) => Object.fromEntries(Object.keys(manualOptions[key].fields).map((field) => [field, manual[key][field]]));
   const guarded = (key) => mode(key) === 'auto' ? protections[key] : mode(key) !== 'native' && mode(key) !== 'allow';
@@ -42,7 +42,32 @@ function sitePolicy(preferences, virtualScreen) {
   const permissions = Object.fromEntries(['geolocation', 'media', 'capture', 'idle'].map((key) => [
     key, mode(key) === 'custom' || !guarded(key),
   ]));
+  if (nativeCompatibility) {
+    return {
+      nativeCompatibility: true,
+      nativeGeometry: true,
+      nativeActive: true,
+      focus: { guarded: true, value: null },
+      visibility: null,
+      geometry: virtualDesktop(virtualScreen, null),
+      pointer: true,
+      virtualPointer: false,
+      referrer: protections.referrer ? '' : null,
+      agent: { mode: protections.userAgent ? 'masked' : 'native' },
+      webRtc: protections.webRtc ? rtc.rtcRestricted : 'default',
+      geolocation: null,
+      idle: null,
+      clipboardText: null,
+      privatePaste: protections.clipboard,
+      permissions: Object.fromEntries(['geolocation', 'media', 'capture', 'idle'].map((key) => [
+        key, !protections[key],
+      ])),
+    };
+  }
   return {
+    nativeCompatibility: false,
+    nativeGeometry: false,
+    nativeActive: false,
     focus: { guarded: guarded('focus'), value: focusMode === 'unfocused' ? false : focusMode === 'focused' ? true : null },
     visibility: guarded('visibility') ? mode('visibility') === 'hidden' ? 'hidden' : 'visible' : null,
     geometry: guarded('geometry') ? virtualDesktop(virtualScreen, mode('geometry') === 'custom' ? manual.geometry : null) : null,

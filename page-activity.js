@@ -30,7 +30,7 @@
   getters(Navigator.prototype, () => policy.agent.mode === 'custom', { userAgent: () => policy.agent.value });
 
   // Keep native layout and CSS metrics, with a getter fallback for embedded renderers during startup.
-  const geometry = () => policy.geometry !== null;
+  const geometry = () => policy.geometry !== null && !policy.nativeGeometry;
   const screenDetails = new EventTarget();
   let exposedScreens = Object.freeze([]);
   let screenSlots = [];
@@ -216,6 +216,10 @@
   }
 
   const update = (next) => {
+    if (next === null) {
+      lastMotion.clear();
+      return;
+    }
     if (policy.virtualPointer !== next.virtualPointer) lastMotion.clear();
     policy = next;
     for (const apply of refresh) apply();

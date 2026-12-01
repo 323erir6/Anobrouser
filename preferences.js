@@ -27,6 +27,8 @@ function normalizePreferences(value, current = { theme: 'dark', language: 'en', 
     language: languages.includes(value?.language) ? value.language : current.language,
     fullscreenResolution: ['auto', ...fullscreenPresets].includes(value?.fullscreenResolution)
       ? value.fullscreenResolution : current.fullscreenResolution ?? 'auto',
+    nativeCompatibility: typeof value?.nativeCompatibility === 'boolean'
+      ? value.nativeCompatibility : current.nativeCompatibility ?? false,
     manualEnabled: typeof value?.manualEnabled === 'boolean' ? value.manualEnabled : current.manualEnabled ?? false,
     manual: normalizeManual(value?.manual, current.manual),
     protections: Object.fromEntries(Object.entries(current.protections).map(([key, enabled]) => [

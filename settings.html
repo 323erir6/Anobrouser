@@ -52,6 +52,14 @@
         <h2 id="protection-heading" data-text="protections">Protection</h2>
         <label class="switch-row manual-setting">
           <span class="setting-copy">
+            <span id="native-compatibility-label" class="setting-name" data-text="nativeCompatibility">Native API compatibility</span>
+            <span class="setting-value" data-text="nativeCompatibilityHelp">Use native browser API descriptors for sites that verify browser integrity.</span>
+          </span>
+          <input type="checkbox" id="native-compatibility" class="switch-input" role="switch" aria-labelledby="native-compatibility-label">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch-row manual-setting">
+          <span class="setting-copy">
             <span id="manual-mode-label" class="setting-name" data-text="manualMode">Live manual controls</span>
             <span class="setting-value" data-text="manualHelp">Edit the values the site sees from the side panel without reloading.</span>
           </span>

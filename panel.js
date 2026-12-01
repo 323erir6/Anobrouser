@@ -5,7 +5,7 @@ const note = document.getElementById('apply-note');
 const apply = document.getElementById('apply');
 const drawControls = protectionControls(document.getElementById('protections'), (key, enabled) => {
   draft[key] = enabled;
-  if (preferences.manualEnabled) window.anobrouser.command('live-protection', { key, enabled });
+  if (preferences.manualEnabled && !preferences.nativeCompatibility) window.anobrouser.command('live-protection', { key, enabled });
   renderFooter();
 }, createManualEditor);
 const otherRows = new Map();
@@ -37,21 +37,24 @@ function reading(key, protectedNow) {
     case 'referrer': return values.referrer || text.emptyReferrer;
     case 'userAgent': return values.agent;
   }
-  const mode = preferences.manualEnabled ? preferences.manual[key].mode : 'auto';
+  const mode = preferences.manualEnabled && !preferences.nativeCompatibility ? preferences.manual[key].mode : 'auto';
   if (key === 'capture' && mode === 'allow') return text.capturePicker;
   if (key === 'clipboard' && mode !== 'auto' && mode !== 'custom') return mode === 'allow' ? text.normalPaste : text.privatePaste;
   return mode === 'auto' ? protectionStatus(text, key, protectedNow) : text[mode];
 }
 
 function monitorCount() {
-  if (preferences.manualEnabled && preferences.manual.geometry.mode === 'custom') return preferences.manual.geometry.monitorCount;
+  if (preferences.manualEnabled && !preferences.nativeCompatibility && preferences.manual.geometry.mode === 'custom') {
+    return preferences.manual.geometry.monitorCount;
+  }
   if (values.extended === false) return 1;
   return values.extended ? text.multipleDisplays : '—';
 }
 
 function renderControls(refreshEditors = false) {
   drawControls({ protections: preferences.protections, manual: preferences.manual,
-    manualEnabled: preferences.manualEnabled, draft, text, applying, reading, refreshEditors });
+    manualEnabled: preferences.manualEnabled && !preferences.nativeCompatibility,
+    draft, text, applying, reading, refreshEditors });
 }
 
 function renderOtherValues() {
@@ -85,7 +88,8 @@ function renderOtherValues() {
 }
 
 function renderFooter() {
-  const dirty = !preferences.manualEnabled && Object.entries(draft).some(([key, enabled]) => enabled !== preferences.protections[key]);
+  const dirty = (!preferences.manualEnabled || preferences.nativeCompatibility)
+    && Object.entries(draft).some(([key, enabled]) => enabled !== preferences.protections[key]);
   footer.hidden = !dirty && !applying && !error;
   note.textContent = error ? text[error] : hasPage ? text.applyNote : '';
   note.hidden = !note.textContent;
