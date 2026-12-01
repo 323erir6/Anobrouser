@@ -22,13 +22,18 @@ const themes = ['dark', 'light', 'system', 'graphite', 'midnight', 'ocean', 'lav
 const languages = ['en', 'uk', 'ru'];
 
 function normalizePreferences(value, current = { theme: 'dark', language: 'en', protections }) {
+  const compatibilityVersion = Number.isInteger(value?.compatibilityVersion)
+    ? value.compatibilityVersion : current.compatibilityVersion ?? 0;
   return {
     theme: themes.includes(value?.theme) ? value.theme : current.theme,
     language: languages.includes(value?.language) ? value.language : current.language,
     fullscreenResolution: ['auto', ...fullscreenPresets].includes(value?.fullscreenResolution)
       ? value.fullscreenResolution : current.fullscreenResolution ?? 'auto',
-    nativeCompatibility: typeof value?.nativeCompatibility === 'boolean'
-      ? value.nativeCompatibility : current.nativeCompatibility ?? false,
+    compatibilityVersion: 1,
+    nativeCompatibility: compatibilityVersion < 1
+      ? true
+      : typeof value?.nativeCompatibility === 'boolean'
+        ? value.nativeCompatibility : current.nativeCompatibility ?? true,
     manualEnabled: typeof value?.manualEnabled === 'boolean' ? value.manualEnabled : current.manualEnabled ?? false,
     manual: normalizeManual(value?.manual, current.manual),
     protections: Object.fromEntries(Object.entries(current.protections).map(([key, enabled]) => [

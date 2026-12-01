@@ -147,13 +147,17 @@ async function run() {
   assert.equal(await panel.webContents.executeJavaScript("document.querySelector('h1').textContent"), 'Данные сайта');
   await settingsCode("document.querySelector('[data-language=uk]').click()");
   await until(() => shellCode("document.documentElement.lang === 'uk'"), 'Ukrainian UI');
-  assert.equal(await settingsCode("document.querySelector('#native-compatibility').checked"), false);
+  assert.equal(await settingsCode("document.querySelector('#native-compatibility').checked"), true);
+  assert.equal(await settingsCode("document.querySelector('#manual-mode').disabled"), true);
+  await settingsCode("document.querySelector('#native-compatibility').click()");
+  await until(() => !preferencesStore(directory).load().nativeCompatibility, 'disabled native API compatibility');
+  await until(async () => !await settingsCode("document.querySelector('#native-compatibility').disabled"), 'compatibility change applied');
   await settingsCode("document.querySelector('#native-compatibility').click()");
   await until(() => preferencesStore(directory).load().nativeCompatibility, 'persisted native API compatibility');
   assert.equal(await settingsCode("document.querySelector('#manual-mode').disabled"), true);
-  await until(async () => !await settingsCode("document.querySelector('#native-compatibility').disabled"), 'compatibility change applied');
+  await until(async () => !await settingsCode("document.querySelector('#native-compatibility').disabled"), 'compatibility enable applied');
   await settingsCode("document.querySelector('#native-compatibility').click()");
-  await until(() => !preferencesStore(directory).load().nativeCompatibility, 'disabled native API compatibility');
+  await until(() => !preferencesStore(directory).load().nativeCompatibility, 'restored manual protection mode');
   await until(async () => !await settingsCode("document.querySelector('[data-protection=referrer]').disabled"), 'standard protections restored');
   await settingsCode("document.querySelector('[data-protection=referrer]').click(); document.querySelector('#apply').click()");
   await until(() => {

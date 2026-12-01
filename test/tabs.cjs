@@ -9,6 +9,8 @@ const { preferencesStore } = require('../preferences');
 
 const directory = mkdtempSync(path.join(tmpdir(), 'anobrouser-tabs-'));
 app.setPath('userData', directory);
+const store = preferencesStore(directory);
+store.save({ ...store.load(), nativeCompatibility: false });
 require('../main.js');
 
 const visits = new Map();

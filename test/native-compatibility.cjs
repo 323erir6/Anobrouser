@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
-const { mkdtempSync } = require('node:fs');
+const { mkdtempSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { setTimeout: delay } = require('node:timers/promises');
 const { app, BrowserWindow } = require('electron');
@@ -10,6 +10,17 @@ const { preferencesStore } = require('../preferences');
 const profile = mkdtempSync(path.join(tmpdir(), 'anobrouser-native-compatibility-'));
 app.setPath('userData', profile);
 const store = preferencesStore(profile);
+assert.equal(store.load().nativeCompatibility, true, 'native compatibility is enabled for a new profile');
+const legacyProfile = mkdtempSync(path.join(tmpdir(), 'anobrouser-legacy-preferences-'));
+const legacyStore = preferencesStore(legacyProfile);
+const { compatibilityVersion: _version, ...legacyPreferences } = legacyStore.load();
+writeFileSync(path.join(legacyProfile, 'preferences.json'), JSON.stringify({
+  ...legacyPreferences,
+  nativeCompatibility: false,
+}));
+assert.equal(legacyStore.load().nativeCompatibility, true, 'legacy preferences migrate to native compatibility');
+legacyStore.save({ ...legacyStore.load(), nativeCompatibility: false });
+assert.equal(legacyStore.load().nativeCompatibility, false, 'an explicit post-migration choice is retained');
 store.save({ ...store.load(), nativeCompatibility: true });
 require('../main.js');
 

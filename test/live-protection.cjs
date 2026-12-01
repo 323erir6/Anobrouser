@@ -9,6 +9,8 @@ const { preferencesStore } = require('../preferences');
 
 const profile = mkdtempSync(path.join(tmpdir(), 'anobrouser-live-'));
 app.setPath('userData', profile);
+const store = preferencesStore(profile);
+store.save({ ...store.load(), nativeCompatibility: false });
 clipboard.readText = () => 'private paste fixture';
 require('../main.js');
 

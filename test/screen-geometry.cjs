@@ -5,8 +5,12 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { app, BrowserWindow } = require('electron');
+const { preferencesStore } = require('../preferences');
 
-app.setPath('userData', mkdtempSync(path.join(tmpdir(), 'anobrouser-geometry-')));
+const profile = mkdtempSync(path.join(tmpdir(), 'anobrouser-geometry-'));
+app.setPath('userData', profile);
+const store = preferencesStore(profile);
+store.save({ ...store.load(), nativeCompatibility: false });
 require('../main.js');
 
 const probe = `
