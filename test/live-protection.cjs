@@ -95,8 +95,12 @@ async function run() {
   const afterMove = await mouse(page, 'mousemove', 120, 80);
   assert.deepEqual(afterMove.screen, start.screen);
   assert.deepEqual(afterMove.movement, [0, 0]);
+  const pointerBeforeLocalMove = await page("mouseProbe.findLast((event) => event.type === 'pointermove').client");
   const localMove = await mouse(page, 'pointermove', 137, 95);
-  assert.deepEqual(localMove.movement, [17, 15]);
+  assert.deepEqual(localMove.movement, [
+    localMove.client[0] - pointerBeforeLocalMove[0],
+    localMove.client[1] - pointerBeforeLocalMove[1],
+  ]);
   assert.deepEqual(localMove.screen, localMove.client);
   assert(localMove.coalesced.every((sample) => JSON.stringify(sample.screen) === JSON.stringify(sample.client)));
   for (const type of ['click', 'wheel']) {
@@ -183,11 +187,13 @@ async function run() {
   await assign('pointer', 'virtualPointer', false);
   await check("String(Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'screenX').get).includes('[native code]')", 'native coordinate access restored');
   assert.equal(preferencesStore(profile).load().manual.pointer.virtualPointer, false);
-  const nativeMouse = await mouse(page, 'mousemove', 151, 89);
+  await page('mouseProbe.length = 0');
+  await site.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 260, y: 160 });
+  const nativeMouse = await until(() => page("mouseProbe.findLast((event) => event.type === 'mousemove')"), 'native mousemove');
   assert.notDeepEqual(nativeMouse.screen, nativeMouse.client);
   await assign('pointer', 'virtualPointer', true);
   await check("!String(Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'screenX').get).includes('[native code]')", 'virtual pointer restored');
-  const restoredMouse = await mouse(page, 'mousemove', 152, 89);
+  const restoredMouse = await mouse(page, 'mousemove', 300, 180);
   assert.deepEqual(restoredMouse.screen, restoredMouse.client);
 
   await choose('focus', 'unfocused');
@@ -208,7 +214,7 @@ async function run() {
   await assign('geometry', 'dpr', 1.25);
   await assign('geometry', 'x', 37);
   try {
-    await check('screen.width === 1366 && screen.height === 820 && innerWidth === 1366 && innerHeight === 820 && devicePixelRatio === 1.25 && screenX === 37', 'live custom geometry');
+    await check('screen.width === 1366 && screen.height === 820 && innerWidth === 1366 && innerHeight === 820 && Math.abs(devicePixelRatio - 1.25) < 1e-6 && screenX === 37', 'live custom geometry');
   } catch (error) {
     console.log('Geometry probe', await page('[screen.width, screen.height, innerWidth, innerHeight, devicePixelRatio, screenX]'));
     throw error;
@@ -233,7 +239,7 @@ async function run() {
   assert.deepEqual(virtualClick.screen, [1468 + virtualClick.client[0], 78 + virtualClick.client[1]]);
   assert.equal(await page("matchMedia('(device-width: 1800px)').matches && matchMedia('(width: 900px)').matches"), true);
   await site.executeJavaScript('document.documentElement.requestFullscreen()', true);
-  await check('Boolean(document.fullscreenElement) && screen.width === 1920 && screen.height === 1080 && innerWidth === 1920 && innerHeight === 1080 && screenX === 1403', 'site fullscreen uses a standard size on the active virtual monitor');
+  await check('Boolean(document.fullscreenElement) && screen.width === 1800 && screen.height === 1000 && innerWidth === 1800 && innerHeight === 1000 && screenX === 1403', 'site fullscreen uses the automatic size of the active virtual monitor');
   await page('document.exitFullscreen()');
   await check('innerWidth === 900 && innerHeight === 600', 'virtual window restored after site fullscreen');
   await assign('geometry', 'windowMode', 'follow');

@@ -22,6 +22,7 @@
       <button type="button" class="settings-link" data-section="appearance" aria-current="true"><span data-text="appearance">Appearance</span></button>
       <button type="button" class="settings-link" data-section="language"><span data-text="language">Interface language</span></button>
       <button type="button" class="settings-link" data-section="protection"><span data-text="protections">Protection</span></button>
+      <button type="button" class="settings-link" id="quiet-help-link" data-section="quiet-help" hidden><span data-text="quietHelp">Quiet Help</span></button>
     </nav>
     <main class="settings-content" id="settings-content">
       <h1 data-text="settings">Settings</h1>
@@ -67,6 +68,175 @@
           <span class="switch-track" aria-hidden="true"></span>
         </label>
         <div id="protections" class="settings-protections"></div>
+      </section>
+      <section id="quiet-help" aria-labelledby="quiet-help-heading" hidden>
+        <h2 id="quiet-help-heading" data-text="quietHelp">Quiet Help</h2>
+        <p class="section-help" data-text="quietHelpDescription">Private screen-task assistance controlled by global hotkeys.</p>
+        <form id="quiet-help-form" class="quiet-help-form">
+          <div class="quiet-help-card">
+            <h3 data-text="apiQueue">API queue and priorities</h3>
+            <p class="section-help" data-text="apiQueueHelp">Priority 1 runs first. If it fails or reaches a limit, the next enabled profile is used.</p>
+            <div class="api-profile-toolbar">
+              <select id="quiet-profile-select" aria-label="API profile"></select>
+              <button type="button" id="quiet-profile-add" data-text="addApiProfile">Add API</button>
+              <button type="button" id="quiet-profile-delete" data-text="deleteApiProfile">Delete</button>
+            </div>
+            <div class="quiet-help-fields">
+              <label class="quiet-help-field">
+                <span data-text="apiProfileName">Profile name</span>
+                <input id="quiet-profile-name" type="text" maxlength="80" required>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="apiPriority">Priority</span>
+                <input id="quiet-profile-priority" type="number" min="1" max="999" step="1" required>
+              </label>
+              <label class="switch-row quiet-profile-enabled quiet-help-wide">
+                <span class="setting-copy">
+                  <span id="quiet-profile-enabled-label" class="setting-name" data-text="apiProfileEnabled">Use this profile</span>
+                  <span class="setting-value" data-text="apiProfileEnabledHelp">Disabled profiles stay saved but are skipped.</span>
+                </span>
+                <input type="checkbox" id="quiet-profile-enabled" class="switch-input" role="switch" aria-labelledby="quiet-profile-enabled-label">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="provider">Provider</span>
+                <select id="quiet-provider">
+                  <option value="openai">OpenAI</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="compatible" data-text="compatibleProvider">Other compatible API</option>
+                  <option value="ollama">Ollama</option>
+                </select>
+              </label>
+              <label class="quiet-help-field" data-provider-only="openai">
+                <span data-text="openAiModel">OpenAI model</span>
+                <input id="quiet-openai-model" type="text" maxlength="120" required>
+              </label>
+              <label class="quiet-help-field" data-provider-only="gemini">
+                <span data-text="geminiModel">Gemini model</span>
+                <input id="quiet-gemini-model" type="text" maxlength="120" required>
+              </label>
+              <label class="quiet-help-field" data-provider-only="anthropic">
+                <span data-text="anthropicModel">Claude model</span>
+                <input id="quiet-anthropic-model" type="text" maxlength="120" required>
+              </label>
+              <label class="quiet-help-field quiet-help-wide" data-provider-only="compatible">
+                <span data-text="compatibleUrl">Chat Completions API URL</span>
+                <input id="quiet-compatible-url" type="url" maxlength="500" required>
+              </label>
+              <label class="quiet-help-field" data-provider-only="compatible">
+                <span data-text="compatibleModel">Compatible API model</span>
+                <input id="quiet-compatible-model" type="text" maxlength="200" required>
+              </label>
+              <label class="quiet-help-field quiet-help-wide" data-key-field>
+                <span data-text="apiKey">API key</span>
+                <input id="quiet-api-key" type="password" autocomplete="new-password" maxlength="500" data-placeholder="keyKeepPlaceholder">
+                <small id="quiet-key-status"></small>
+              </label>
+              <label class="quiet-help-clear" data-key-field>
+                <input id="quiet-clear-key" type="checkbox">
+                <span data-text="clearStoredKey">Delete the stored API key</span>
+              </label>
+              <label class="quiet-help-field quiet-help-wide" data-provider-only="ollama">
+                <span data-text="ollamaUrl">Ollama URL</span>
+                <input id="quiet-ollama-url" type="url" maxlength="300" required>
+              </label>
+              <label class="quiet-help-field" data-provider-only="ollama">
+                <span data-text="ollamaModel">Ollama model</span>
+                <input id="quiet-ollama-model" type="text" maxlength="120" required>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="requestTimeout">Request timeout, seconds</span>
+                <input id="quiet-timeout" type="number" min="5" max="180" step="1" required>
+              </label>
+            </div>
+          </div>
+          <div class="quiet-help-card">
+            <h3 data-text="systemPromptTitle">System prompt</h3>
+            <p class="section-help" data-text="systemPromptHelp">Customize how the AI should reason and phrase its answer. The technical response format remains protected.</p>
+            <label class="quiet-help-field quiet-help-wide">
+              <span data-text="systemPrompt">Instructions for the AI</span>
+              <textarea id="quiet-system-prompt" rows="7" maxlength="8000"></textarea>
+            </label>
+          </div>
+          <div class="quiet-help-card">
+            <h3 data-text="hotkeys">Hotkeys</h3>
+            <div class="quiet-help-fields">
+              <div class="quiet-help-field">
+                <span data-text="analysisHotkey">Start analysis</span>
+                <div class="hotkey-control"><output id="quiet-trigger-value"></output><button type="button" id="quiet-trigger-record" data-text="recordHotkey">Record</button></div>
+              </div>
+              <div class="quiet-help-field">
+                <span data-text="holdHotkey">Show or hide result</span>
+                <div class="hotkey-control"><output id="quiet-hold-value"></output><button type="button" id="quiet-hold-record" data-text="recordHotkey">Record</button></div>
+              </div>
+              <label class="switch-row quiet-display-mode-setting">
+                <span class="setting-copy">
+                  <span id="quiet-hold-mode-label" class="setting-name" data-text="holdToShow">Show only while held</span>
+                  <span class="setting-value" data-text="holdToShowHelp">Off: press once to show and again to hide. On: keep the hotkey held.</span>
+                </span>
+                <input type="checkbox" id="quiet-hold-to-show" class="switch-input" role="switch" aria-labelledby="quiet-hold-mode-label">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="triggerRepeats">Trigger presses</span>
+                <input id="quiet-trigger-repeats" type="number" min="1" max="6" step="1" required>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="triggerReset">Reset interval, ms</span>
+                <input id="quiet-trigger-reset" type="number" min="250" max="3000" step="50" required>
+              </label>
+            </div>
+          </div>
+          <div class="quiet-help-card">
+            <h3 data-text="hintAppearance">Hint appearance</h3>
+            <div class="quiet-help-fields">
+              <label class="quiet-help-field quiet-help-wide quiet-opacity-field">
+                <span class="quiet-range-heading">
+                  <span data-text="hintOpacity">Opacity</span>
+                  <output id="quiet-opacity-value" for="quiet-opacity">72%</output>
+                </span>
+                <input id="quiet-opacity" type="range" min="0.01" max="1" step="0.01" required>
+                <span class="quiet-range-scale" aria-hidden="true"><span>1%</span><span>100%</span></span>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="pointSize">Answer point size</span>
+                <input id="quiet-point-size" type="number" min="5" max="40" step="1" required>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="textPosition">Text position</span>
+                <select id="quiet-text-position">
+                  <option value="right" data-text="positionRight">Right</option>
+                  <option value="bottom" data-text="positionBottom">Bottom</option>
+                </select>
+              </label>
+              <label class="quiet-help-field">
+                <span data-text="textWidth">Text width, px</span>
+                <input id="quiet-text-width" type="number" min="220" max="1200" step="10" required>
+              </label>
+              <label class="switch-row quiet-capture-setting">
+                <span class="setting-copy">
+                  <span id="quiet-capture-label" class="setting-name" data-text="excludeFromCapture">Hide hints from screenshots and screen sharing</span>
+                  <span class="setting-value" data-text="excludeFromCaptureHelp">The shared screen stays normal while hints are omitted. Requires Windows 10 2004 or newer.</span>
+                </span>
+                <input type="checkbox" id="quiet-exclude-from-capture" class="switch-input" role="switch" aria-labelledby="quiet-capture-label">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="switch-row quiet-debug-setting">
+                <span class="setting-copy">
+                  <span id="quiet-debug-label" class="setting-name" data-text="debugMode">Debug mode</span>
+                  <span class="setting-value" data-text="debugModeHelp">Show a movable panel with an Ask button and the answer or error.</span>
+                </span>
+                <input type="checkbox" id="quiet-debug-mode" class="switch-input" role="switch" aria-labelledby="quiet-debug-label">
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+          <div class="quiet-help-actions">
+            <p id="quiet-help-status" role="status"></p>
+            <button class="open" id="quiet-help-save" type="submit" data-text="saveQuietHelp">Save Quiet Help settings</button>
+          </div>
+        </form>
       </section>
     </main>
   </div>

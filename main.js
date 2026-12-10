@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, WebContentsView, clipboard, desktopCapturer, dialog, ipcMain, screen } = require('electron');
+const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
-const { mkdirSync, readFileSync } = require('node:fs');
+const { existsSync, mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { fileURLToPath, pathToFileURL } = require('node:url');
 const { normalizePreferences, preferencesStore } = require('./preferences');
@@ -8,7 +9,9 @@ const { createSiteSession } = require('./site-session');
 const { createDock } = require('./dock');
 const { manualOptions } = require('./manual-options');
 const { sitePolicy } = require('./manual-policy');
-const { virtualDesktop, virtualViewport, fullscreenDesktop } = require('./virtual-display');
+const {
+  virtualDesktop, virtualViewport, resizeDesktop, fullscreenDesktop, exactWindowBounds,
+} = require('./virtual-display');
 
 app.setName('Anobrouser');
 if (process.platform === 'win32') {
@@ -32,6 +35,113 @@ const settingsFile = path.join(__dirname, 'settings.html');
 const settingsUrl = pathToFileURL(settingsFile).href;
 const activityScript = readFileSync(path.join(__dirname, 'page-activity.js'), 'utf8');
 const frameTargets = [{ type: 'iframe' }, { exclude: true }];
+const quietHelpExecutable = path.join(__dirname, '..', 'quiet_help', 'QuietHelp.exe');
+const quietHelpSystemPrompt = 'You are a careful school-task assistant. Solve the task visible in the screenshot correctly. Follow the user\'s preferred response style while keeping the answer concise and useful.';
+const quietHelpDefaults = Object.freeze({
+  provider: 'openai', openai_model: 'gpt-5.4-mini', gemini_model: 'gemini-2.5-flash',
+  anthropic_model: 'claude-sonnet-4-5', compatible_url: 'https://openrouter.ai/api/v1/chat/completions',
+  compatible_model: 'openai/gpt-4o-mini', ollama_url: 'http://127.0.0.1:11434',
+  ollama_model: 'qwen2.5vl:3b', system_prompt: quietHelpSystemPrompt,
+  trigger_keys: ['alt_r'], trigger_repeats: 3,
+  trigger_reset_ms: 850, hold_keys: ['f8'], hold_to_show: false, opacity: 0.72, point_size: 13,
+  text_position: 'right', text_width: 420, timeout_seconds: 45,
+  exclude_from_capture: false,
+  debug_mode: false,
+  api_profiles: [],
+});
+let quietHelpProcess = null;
+
+function quietHelpProfileDefaults(value, index = 0) {
+  return {
+    id: index ? `profile-${index + 1}` : 'primary',
+    name: index ? `API ${index + 1}` : 'Основний API',
+    enabled: true,
+    priority: index + 1,
+    provider: value.provider,
+    openai_model: value.openai_model,
+    gemini_model: value.gemini_model,
+    anthropic_model: value.anthropic_model,
+    compatible_url: value.compatible_url,
+    compatible_model: value.compatible_model,
+    ollama_url: value.ollama_url,
+    ollama_model: value.ollama_model,
+    timeout_seconds: value.timeout_seconds,
+    has_api_key: false,
+  };
+}
+
+function readQuietHelpProfiles(stored, value) {
+  const raw = Array.isArray(stored.api_profiles) && stored.api_profiles.length
+    ? stored.api_profiles.slice(0, 12)
+    : null;
+  if (!raw) {
+    const profile = quietHelpProfileDefaults(value);
+    profile.has_api_key = typeof stored[`${profile.provider}_api_key`] === 'string'
+      && stored[`${profile.provider}_api_key`].length > 0;
+    return [profile];
+  }
+  return raw.map((profile, index) => {
+    const defaults = quietHelpProfileDefaults(value, index);
+    const result = { ...defaults };
+    for (const key of Object.keys(defaults)) {
+      if (key !== 'has_api_key' && Object.hasOwn(profile, key)) result[key] = profile[key];
+    }
+    result.has_api_key = typeof profile.api_key === 'string' && profile.api_key.length > 0;
+    return result;
+  });
+}
+
+function readQuietHelpSettings() {
+  let stored = {};
+  try {
+    const parsed = JSON.parse(readFileSync(path.join(app.getPath('userData'), 'quiet-help.json'), 'utf8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) stored = parsed;
+  } catch { /* The defaults are the settings state until the first save. */ }
+  const value = {};
+  for (const [key, fallback] of Object.entries(quietHelpDefaults)) {
+    value[key] = Object.hasOwn(stored, key) ? stored[key] : fallback;
+  }
+  value.api_profiles = readQuietHelpProfiles(stored, value);
+  value.hasApiKeys = Object.fromEntries(['openai', 'gemini', 'anthropic', 'compatible'].map((provider) => [
+    provider, typeof stored[`${provider}_api_key`] === 'string' && stored[`${provider}_api_key`].length > 0,
+  ]));
+  return value;
+}
+
+function persistQuietHelpSettings(value) {
+  return new Promise((resolve, reject) => {
+    if (process.platform !== 'win32' || !existsSync(quietHelpExecutable)) {
+      reject(new Error('Quiet Help is unavailable'));
+      return;
+    }
+    const payload = Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
+    const helper = spawn(quietHelpExecutable, ['--save-config-env'], {
+      cwd: path.dirname(quietHelpExecutable), windowsHide: true, stdio: 'ignore',
+      env: { ...process.env, ANOBROUSER_QUIET_HELP_UPDATE: payload },
+    });
+    helper.once('error', reject);
+    helper.once('exit', (code) => code === 0 ? resolve() : reject(new Error(`Quiet Help exited with ${code}`)));
+  });
+}
+
+function startQuietHelp() {
+  if (process.platform !== 'win32' || !existsSync(quietHelpExecutable) || quietHelpProcess) return;
+  quietHelpProcess = spawn(quietHelpExecutable, [String(process.pid)], {
+    cwd: path.dirname(quietHelpExecutable), windowsHide: true, stdio: 'ignore',
+  });
+  quietHelpProcess.once('exit', () => { quietHelpProcess = null; });
+  quietHelpProcess.unref();
+}
+
+function stopQuietHelp() {
+  if (!quietHelpProcess) return;
+  const pid = quietHelpProcess.pid;
+  quietHelpProcess = null;
+  const killer = spawn('taskkill.exe', ['/pid', String(pid), '/t', '/f'], {
+    windowsHide: true, stdio: 'ignore',
+  });
+  killer.unref();
+}
 
 const readPageValues = `(() => ({
   focused: document.hasFocus(), hidden: document.hidden, visibility: document.visibilityState,
@@ -260,6 +370,8 @@ async function createWindow() {
   let requestsDirty = false;
   let sampling = false;
   let requestSequence = 0;
+  let quietHelpSaving = false;
+  let quietHelpError = '';
   let preferenceUpdates = Promise.resolve();
   let compatibilityWindowControls = null;
   let pointerReset;
@@ -285,7 +397,10 @@ async function createWindow() {
 
   function syncPreferences(error = '') {
     for (const chrome of chromePages.keys()) {
-      if (!chrome.isDestroyed()) chrome.send('anobrouser:preferences', { preferences, panelOpen, settingsOpen, panelApplying, error });
+      if (!chrome.isDestroyed()) chrome.send('anobrouser:preferences', {
+        preferences, panelOpen, settingsOpen, panelApplying, error,
+        quietHelp: readQuietHelpSettings(), quietHelpSaving, quietHelpError,
+      });
     }
   }
 
@@ -463,7 +578,11 @@ async function createWindow() {
     const page = selected.page;
     const pasteModifier = process.platform === 'darwin' ? input.meta : input.control;
     const paste = !input.alt && ((key === 'v' && pasteModifier) || (key === 'insert' && input.shift && !input.control));
-    if (paste && source === page?.contents && page.policy.privatePaste) {
+    const pageZoom = source === page?.contents && pasteModifier && !input.alt
+      && ['+', '-', '=', '0', 'add', 'subtract'].includes(key);
+    if (pageZoom) {
+      if (page.contents.getZoomFactor() !== 1) page.contents.setZoomFactor(1);
+    } else if (paste && source === page?.contents && page.policy.privatePaste) {
       const text = clipboard.readText();
       if (text) void source.debugger.sendCommand('Input.insertText', { text }).catch(() => {});
     } else if (input.control && !input.alt && !input.shift && key === 't') {
@@ -522,6 +641,7 @@ async function createWindow() {
   }
 
   function policyFor(active, prefs) {
+    if (active.htmlFullscreen) active.virtualScreen = currentVirtualScreen();
     const policy = sitePolicy(prefs, active.virtualScreen);
     if (active.htmlFullscreen) {
       policy.geometry = fullscreenDesktop(
@@ -530,6 +650,15 @@ async function createWindow() {
       );
     }
     return policy;
+  }
+
+  function currentVirtualScreen() {
+    const display = screen.getDisplayMatching(window.getBounds());
+    return {
+      width: Math.max(1, Math.round(display.bounds.width)),
+      height: Math.max(1, Math.round(display.bounds.height)),
+      dpr: Number.isFinite(display.scaleFactor) && display.scaleFactor > 0 ? display.scaleFactor : 1,
+    };
   }
 
   function updateCompatibilityWindowControls() {
@@ -553,22 +682,33 @@ async function createWindow() {
   }
 
   function fitSiteWindow(active) {
-    if (window.isFullScreen() || window.isMaximized()) return;
-    const before = window.getBounds();
+    const current = window.getBounds();
+    const wasMaximized = window.isMaximized();
+    const before = wasMaximized ? window.getNormalBounds() : current;
     if (active.policy.nativeCompatibility) {
       const { width, height } = active.policy.geometry;
-      const area = screen.getDisplayMatching(before).workArea;
-      if (width <= area.width && height <= area.height) {
-        window.setBounds({
-          width,
-          height,
-          x: Math.max(area.x, Math.min(before.x, area.x + area.width - width)),
-          y: Math.max(area.y, Math.min(before.y, area.y + area.height - height)),
-        });
-        active.siteWindowFit = { before, fitted: window.getBounds() };
+      if (window.isFullScreen()) {
+        active.policy.geometry = resizeDesktop(active.policy.geometry, current.width, current.height);
+        active.siteWindowFit = null;
         return;
       }
+      if (wasMaximized) window.unmaximize();
+      const [minimumWidth, minimumHeight] = window.getMinimumSize();
+      const targetWidth = Math.max(width, minimumWidth);
+      const targetHeight = Math.max(height, minimumHeight);
+      if (targetWidth !== width || targetHeight !== height) {
+        active.policy.geometry = resizeDesktop(active.policy.geometry, targetWidth, targetHeight);
+      }
+      const area = screen.getDisplayMatching(current).bounds;
+      window.setBounds(exactWindowBounds(area, current, targetWidth, targetHeight));
+      const fitted = window.getBounds();
+      if (fitted.width !== targetWidth || fitted.height !== targetHeight) {
+        active.policy.geometry = resizeDesktop(active.policy.geometry, fitted.width, fitted.height);
+      }
+      active.siteWindowFit = { before, fitted, wasMaximized };
+      return;
     }
+    if (window.isFullScreen() || wasMaximized) return;
     const [contentWidth, contentHeight] = window.getContentSize();
     const frameWidth = before.width - contentWidth;
     const frameHeight = before.height - contentHeight + toolbarHeight;
@@ -598,7 +738,10 @@ async function createWindow() {
     active.siteWindowFit = null;
     if (!fit || closing || window.isFullScreen() || window.isMaximized()) return;
     const bounds = window.getBounds();
-    if (Object.keys(bounds).every((key) => bounds[key] === fit.fitted[key])) window.setBounds(fit.before);
+    if (Object.keys(bounds).every((key) => bounds[key] === fit.fitted[key])) {
+      window.setBounds(fit.before);
+      if (fit.wasMaximized) window.maximize();
+    }
   }
 
   function queuePageUpdate(active, update) {
@@ -654,7 +797,7 @@ async function createWindow() {
     const contents = view.webContents;
     const layoutArea = windowedBounds();
     const { width, height } = layoutArea;
-    const virtualScreen = { width, height, dpr: screen.getDisplayMatching(window.getBounds()).scaleFactor };
+    const virtualScreen = currentVirtualScreen();
     const active = {
       tab, view, contents, profile, requests, virtualScreen, layoutArea, showing: false,
       policy: sitePolicy(preferences, virtualScreen), nativeAgent: contents.getUserAgent(),
@@ -662,6 +805,7 @@ async function createWindow() {
       scale: 1, appliedMetrics: undefined, metricsUpdate: null, siteWindowFit: null,
       ready: null, activity: null, activityError,
     };
+    contents.setZoomFactor(1);
     tab.page = active;
     window.contentView.addChildView(view, 0);
     showPage(active, false);
@@ -837,6 +981,21 @@ async function createWindow() {
     preferenceUpdates = preferenceUpdates.then(operation).catch(() => syncPreferences('saveError'));
   }
 
+  async function changeQuietHelpSettings(value) {
+    if (quietHelpSaving || !value || typeof value !== 'object' || Array.isArray(value)) return;
+    quietHelpSaving = true;
+    quietHelpError = '';
+    syncPreferences();
+    try {
+      await persistQuietHelpSettings(value);
+    } catch {
+      quietHelpError = 'quietHelpSaveError';
+    } finally {
+      quietHelpSaving = false;
+      syncPreferences();
+    }
+  }
+
   ipcMain.on('anobrouser:command', (event, command, value) => {
     const sender = event.sender;
     if (!chromePages.has(sender) || event.senderFrame !== sender.mainFrame || event.senderFrame.url !== chromePages.get(sender)) return;
@@ -857,6 +1016,9 @@ async function createWindow() {
       case 'close-panel': showPanel(false); break;
       case 'close-settings': showSettings(false); break;
       case 'preferences': queuePreferences(() => changePreferences(value)); break;
+      case 'quiet-help-settings':
+        if (sender === settingsUi) void changeQuietHelpSettings(value);
+        break;
       case 'manual-mode':
         if (sender === settingsUi && typeof value === 'boolean') queuePreferences(() => changePreferences({ manualEnabled: value }, true));
         break;
@@ -929,9 +1091,11 @@ async function createWindow() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  startQuietHelp();
   return createWindow();
 }).catch((error) => {
   console.error(error);
   app.quit();
 });
 app.on('window-all-closed', () => app.quit());
+app.on('before-quit', stopQuietHelp);

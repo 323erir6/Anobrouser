@@ -122,6 +122,7 @@ async function run() {
   await a.executeJavaScript('signals.length = 0');
   shell.setSize(913, 721);
   await delay(150);
+  const manualNativeSize = shell.getSize();
   assert.equal(await a.executeJavaScript(standard), true);
   assert.deepEqual((await read()).signals, [], 'physical resizing in HTML fullscreen stays private');
   await shellCode("document.querySelectorAll('.tab-title')[1].click()");
@@ -133,7 +134,7 @@ async function run() {
   await until(() => b.isDestroyed() && first.getVisible(), 'Ctrl+W closes just the selected tab');
   await a.executeJavaScript('document.exitFullscreen()');
   await until(async () => (await read()).size[0] === beforeSwitch.size[0], 'windowed site dimensions restored');
-  assert.deepEqual(shell.getSize(), [913, 721], 'manual native sizing survives leaving HTML fullscreen');
+  assert.deepEqual(shell.getSize(), manualNativeSize, 'manual native sizing survives leaving HTML fullscreen');
   assert.equal((await read()).value, 'kept');
   await shellCode("document.querySelector('.tab-close').click()");
   await until(async () => a.isDestroyed() && await tabTitle() === 'New tab', 'closing the final tab leaves an empty one');

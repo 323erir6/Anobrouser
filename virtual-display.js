@@ -21,28 +21,32 @@ function virtualDesktop(base, custom) {
 
 const fullscreenPresets = ['1280x720', '1600x900', '1920x1080', '2560x1440', '3840x2160'];
 
-function fullscreenDesktop(display, preset) {
-  const sizes = fullscreenPresets.map((id) => {
-    const [width, height] = id.split('x').map(Number);
-    return { id, width, height };
-  });
-  let selected = sizes.find(({ id }) => id === preset);
-  if (!selected) {
-    const portrait = display.height > display.width;
-    const distance = ({ width, height }) => Math.hypot(
-      Math.log(display.width / (portrait ? height : width)),
-      Math.log(display.height / (portrait ? width : height)),
-    );
-    const nearest = sizes.reduce((best, size) => distance(size) < distance(best) ? size : best);
-    selected = portrait ? { width: nearest.height, height: nearest.width } : nearest;
-  }
-  const { width, height } = selected;
+function resizeDesktop(display, width, height) {
   const monitors = display.monitors.map((monitor, index) => {
     if (index === display.activeMonitor) return { ...monitor, width, height };
     if (index > display.activeMonitor) return { ...monitor, x: monitor.x + width - display.width };
     return monitor;
   });
   return { ...display, width, height, monitors, windowMode: 'fit', windowX: 0, windowY: 0 };
+}
+
+function fullscreenDesktop(display, preset) {
+  if (!fullscreenPresets.includes(preset)) return resizeDesktop(display, display.width, display.height);
+  let [width, height] = preset.split('x').map(Number);
+  if (display.height > display.width) [width, height] = [height, width];
+  return resizeDesktop(display, width, height);
+}
+
+function exactWindowBounds(display, current, width, height) {
+  const targetWidth = Math.max(1, Math.round(width));
+  const targetHeight = Math.max(1, Math.round(height));
+  const x = targetWidth <= display.width
+    ? Math.max(display.x, Math.min(current.x, display.x + display.width - targetWidth))
+    : display.x + Math.floor((display.width - targetWidth) / 2);
+  const y = targetHeight <= display.height
+    ? Math.max(display.y, Math.min(current.y, display.y + display.height - targetHeight))
+    : display.y + Math.floor((display.height - targetHeight) / 2);
+  return { x, y, width: targetWidth, height: targetHeight };
 }
 
 function virtualViewport(display, nativeArea) {
@@ -55,4 +59,6 @@ function virtualViewport(display, nativeArea) {
   };
 }
 
-module.exports = { virtualDesktop, virtualViewport, fullscreenDesktop, fullscreenPresets };
+module.exports = {
+  virtualDesktop, virtualViewport, resizeDesktop, fullscreenDesktop, fullscreenPresets, exactWindowBounds,
+};

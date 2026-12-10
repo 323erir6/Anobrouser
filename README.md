@@ -39,7 +39,9 @@ Sites can see your IP address, network requests, and interactions within the pag
 
 ## Building from source
 
-On Windows x64 with Node.js 22.12 or newer, run `npm ci` to install dependencies. Use `npm start` or `Start.cmd` to run the app from source. Run `npm test` to run the Windows tests. Run `npm run package:windows` to build the portable ZIP in `dist`.
+Quiet Help is available in the regular Settings page after clicking the Ocean theme seven consecutive times each time Settings is opened. It supports multiple prioritized API profiles with automatic fallback, encrypted provider keys, editable system prompts, configurable hotkeys, Debug mode, and a 1–100% opacity slider for both hint backgrounds and text. Capture exclusion is optional and disabled by default.
+
+On Windows x64 with Node.js 22.12 or newer and Python 3.12, run `npm ci` to install dependencies. Use `npm start` or `Start.cmd` to run the app from source. Run `npm test` to run the Windows tests. Run `npm run build:quiet-help` to build the Python sidecar. Run `npm run package:windows` to build Quiet Help and the portable ZIP in `dist`.
 
 ---
 
@@ -84,4 +86,6 @@ On Windows x64 with Node.js 22.12 or newer, run `npm ci` to install dependencies
 
 ### Сборка из исходного кода
 
-В Windows x64 с Node.js 22.12 или новее выполните `npm ci`, чтобы установить зависимости. Для запуска из исходного кода используйте `npm start` или `Start.cmd`. Команда `npm test` запускает тесты в Windows. Команда `npm run package:windows` собирает портативный ZIP-архив в каталоге `dist`.
+Тихая помощь доступна на обычной странице настроек после семи последовательных нажатий на тему «Океан» при каждом открытии настроек. Поддерживаются несколько API-профилей с приоритетами и автоматическим переключением, зашифрованные ключи, системный промпт, горячие клавиши, Debug-режим и ползунок прозрачности 1–100% для фона и текста подсказок. Исключение из снимков экрана необязательно и по умолчанию выключено.
+
+В Windows x64 с Node.js 22.12 или новее и Python 3.12 выполните `npm ci`, чтобы установить зависимости. Для запуска из исходного кода используйте `npm start` или `Start.cmd`. Команда `npm test` запускает тесты Windows. Команда `npm run build:quiet-help` собирает Python-компонент. Команда `npm run package:windows` собирает Quiet Help и портативный ZIP-архив в каталоге `dist`.

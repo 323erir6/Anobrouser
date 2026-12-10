@@ -127,8 +127,20 @@ async function run() {
   shell.maximize();
   await until(() => shell.isMaximized(), 'maximize browser before opening dock');
   await shellCode("document.querySelector('[data-command=privacy]').click()");
-  await until(() => panel.isVisible() && dockIsOutside() && panel.getBounds().x + panel.getBounds().width <= work.x + work.width,
-    'external dock fits next to a maximized browser');
+  let maximizedDockState;
+  try {
+    await until(() => {
+      maximizedDockState = {
+        browser: shell.getBounds(), panel: panel.getBounds(), work,
+        visible: panel.isVisible(), maximized: shell.isMaximized(), outside: dockIsOutside(),
+      };
+      return maximizedDockState.visible && maximizedDockState.outside
+        && maximizedDockState.panel.x + maximizedDockState.panel.width <= work.x + work.width;
+    }, 'external dock fits next to a maximized browser');
+  } catch (error) {
+    error.message += `: ${JSON.stringify(maximizedDockState)}`;
+    throw error;
+  }
   assert.deepEqual(await guest().executeJavaScript('[innerWidth, innerHeight]'), before);
 
   await shellCode("document.querySelector('[data-command=settings]').click()");

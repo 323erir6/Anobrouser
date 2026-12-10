@@ -10,8 +10,12 @@ if (process.platform !== 'win32' || process.arch !== 'x64') {
 }
 
 const electron = path.join(project, 'node_modules', 'electron', 'dist');
+const quietHelpExecutable = path.join(project, 'quiet_help', 'dist', 'QuietHelp.exe');
 if (fs.readFileSync(path.join(electron, 'version'), 'utf8').trim() !== devDependencies.electron) {
   throw new Error('The installed Electron runtime must match package.json. Run npm ci.');
+}
+if (!fs.existsSync(quietHelpExecutable)) {
+  throw new Error('Quiet Help is not built. Run npm run build:quiet-help.');
 }
 const applicationFiles = [
   'assets/anobrouser.ico', 'assets/anobrouser.png',
@@ -30,7 +34,9 @@ const staging = fs.mkdtempSync(path.join(temporaryDirectory, 'anobrouser-package
 try {
   const portable = path.join(staging, productName);
   const app = path.join(portable, 'resources', 'app');
+  const quietHelp = path.join(portable, 'resources', 'quiet_help');
   fs.mkdirSync(path.join(app, 'assets'), { recursive: true });
+  fs.mkdirSync(quietHelp, { recursive: true });
   fs.mkdirSync(path.join(portable, 'locales'));
   for (const file of runtimeFiles) fs.copyFileSync(path.join(electron, file), path.join(portable, file));
   for (const file of fs.readdirSync(path.join(electron, 'locales'))) {
@@ -41,15 +47,10 @@ try {
   fs.copyFileSync(path.join(electron, 'electron.exe'), path.join(portable, `${productName}.exe`));
   for (const file of applicationFiles) fs.copyFileSync(path.join(project, file), path.join(app, file));
   fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name, productName, version, main }, null, 2) + '\n');
-  fs.writeFileSync(path.join(portable, 'README.txt'), [
-    'Anobrouser for Windows x64',
-    '',
-    'Extract the entire archive into a folder where you can create files. Open Anobrouser.exe.',
-    'The runtime is included. The app needs no installation, administrator rights, or separate Node.js.',
-    'The app creates a Data folder next to the executable for its local settings and runtime data.',
-    'Keep that folder private if you share the app. To reset the local data, close the app first.',
-    '',
-  ].join('\r\n'));
+  fs.copyFileSync(quietHelpExecutable, path.join(quietHelp, 'QuietHelp.exe'));
+  fs.copyFileSync(path.join(project, 'quiet_help', 'README.md'), path.join(quietHelp, 'README.md'));
+  fs.copyFileSync(path.join(project, 'portable-README.txt'), path.join(portable, 'README.txt'));
+  fs.copyFileSync(path.join(project, 'quiet_help_test_suite.html'), path.join(portable, 'quiet_help_test_suite.html'));
 
   const output = path.join(project, 'dist');
   fs.mkdirSync(output, { recursive: true });

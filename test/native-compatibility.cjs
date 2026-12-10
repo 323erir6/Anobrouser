@@ -97,14 +97,19 @@ async function run() {
   const contents = view.webContents;
   await contents.executeJavaScript('document.documentElement.requestFullscreen()', true);
   await until(async () => (await contents.executeJavaScript('inspectCompatibility().full')), 'HTML fullscreen');
-  await until(async () => {
-    const values = await contents.executeJavaScript('inspectCompatibility()');
-    return values.geometry.every((value) => value > 0)
-      && values.geometry[0] === values.geometry[2]
-      && values.geometry[0] === values.geometry[4]
-      && values.geometry[1] === values.geometry[3]
-      && values.geometry[1] === values.geometry[5];
-  }, 'native geometry alignment');
+  try {
+    await until(async () => {
+      const values = await contents.executeJavaScript('inspectCompatibility()');
+      return values.geometry.every((value) => value > 0)
+        && values.geometry[0] === values.geometry[2]
+        && values.geometry[0] === values.geometry[4]
+        && values.geometry[1] === values.geometry[3]
+        && values.geometry[1] === values.geometry[5];
+    }, 'native geometry alignment');
+  } catch (error) {
+    error.message += `: ${JSON.stringify(await contents.executeJavaScript('inspectCompatibility().geometry'))}`;
+    throw error;
+  }
   let values = await contents.executeJavaScript('inspectCompatibility()');
   assert.equal(values.integrity, true);
   assert.deepEqual(values.active, [false, 'visible', true]);

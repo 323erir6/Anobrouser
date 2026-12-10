@@ -17,6 +17,27 @@ function createDock(parent, webPreferences, icon) {
   let positioning = false;
   let animation;
 
+  function setBoundsInsideArea(requested, area) {
+    let target = { ...requested };
+    const right = area.x + area.width;
+    const bottom = area.y + area.height;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      window.setBounds(target);
+      const actual = window.getBounds();
+      const leftOverflow = Math.max(0, area.x - actual.x);
+      const topOverflow = Math.max(0, area.y - actual.y);
+      const rightOverflow = Math.max(0, actual.x + actual.width - right);
+      const bottomOverflow = Math.max(0, actual.y + actual.height - bottom);
+      if (!leftOverflow && !topOverflow && !rightOverflow && !bottomOverflow) return;
+      target = {
+        x: target.x + leftOverflow - rightOverflow,
+        y: target.y + topOverflow - bottomOverflow,
+        width: Math.max(1, target.width - Math.max(0, actual.width - area.width)),
+        height: Math.max(1, target.height - Math.max(0, actual.height - area.height)),
+      };
+    }
+  }
+
   function position(makeRoom) {
     if (positioning) return false;
     positioning = true;
@@ -46,7 +67,7 @@ function createDock(parent, webPreferences, icon) {
       const y = Math.min(Math.max(bounds.y, area.y), area.y + area.height - height);
       const next = { x: bounds.x + bounds.width + gap, y, width, height };
       const currentPanel = window.getBounds();
-      if (Object.keys(next).some((key) => next[key] !== currentPanel[key])) window.setBounds(next);
+      if (Object.keys(next).some((key) => next[key] !== currentPanel[key])) setBoundsInsideArea(next, area);
       return true;
     } finally {
       positioning = false;

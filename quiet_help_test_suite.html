@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тестовий стенд Тихої довідки</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: #edf8f1; background: #09110d; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 28px; border-bottom: 1px solid #294336; background: #101c16; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; color: #9eb6a7; font-size: 13px; }
+    .counter { color: #67e299; font-weight: 700; white-space: nowrap; }
+    main { width: min(980px, calc(100vw - 40px)); margin: 30px auto; }
+    .task { min-height: 560px; padding: 38px; border: 1px solid #365d48; border-radius: 22px; background: radial-gradient(circle at top, #182b21, #101a15 70%); box-shadow: 0 24px 80px #0008; }
+    .meta { display: flex; gap: 10px; margin-bottom: 25px; }
+    .badge { padding: 6px 10px; border-radius: 999px; color: #99b6a4; background: #22382c; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .badge.type { color: #06120b; background: #67e299; }
+    .prompt { margin: 0 auto 30px; max-width: 820px; font-size: clamp(28px, 4vw, 48px); font-weight: 750; line-height: 1.2; text-align: center; }
+    .note { margin: -15px 0 26px; color: #a9bdb0; text-align: center; }
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 760px; margin: 0 auto; }
+    .choice { min-height: 96px; display: grid; place-items: center; padding: 18px; border: 2px solid #3c6750; border-radius: 16px; background: #1b3025; font-size: 32px; font-weight: 700; }
+    .matching { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 70px; max-width: 780px; margin: 0 auto; }
+    .matching-column { display: grid; gap: 12px; align-content: start; }
+    .match-item { min-height: 62px; display: flex; align-items: center; padding: 14px 18px; border: 1px solid #3b654e; border-radius: 12px; background: #192b22; font-size: 21px; }
+    .match-item.right { border-style: dashed; }
+    .open-box { max-width: 740px; min-height: 170px; margin: 0 auto; display: grid; place-items: center; border: 2px dashed #355c47; border-radius: 16px; color: #789484; font-size: 22px; text-align: center; }
+    .answer { margin: 25px auto 0; max-width: 760px; padding: 14px 18px; border: 1px solid #67e299; border-radius: 12px; color: #bff6d2; background: #163524; white-space: pre-wrap; }
+    .answer[hidden] { display: none; }
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 30px; }
+    button { padding: 11px 18px; border: 1px solid #416a53; border-radius: 10px; color: #eaf5ee; background: #17271f; font: inherit; font-weight: 650; cursor: pointer; }
+    button:hover { border-color: #67e299; }
+    button.primary { color: #07120b; background: #67e299; }
+    @media (max-width: 680px) { .task { padding: 24px; } .choices, .matching { grid-template-columns: 1fr; } .matching { gap: 10px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Тестовий стенд Тихої довідки</h1>
+      <p>На екрані завжди лише одне завдання. Запустіть аналіз, потім покажіть відповідь своєю гарячою клавішею.</p>
+    </div>
+    <div class="counter" id="counter"></div>
+  </header>
+  <main>
+    <section class="task" aria-live="polite">
+      <div class="meta"><span class="badge type" id="type"></span><span class="badge" id="subject"></span></div>
+      <h2 class="prompt" id="prompt"></h2>
+      <p class="note" id="note"></p>
+      <div id="content"></div>
+      <div class="answer" id="answer" hidden></div>
+    </section>
+    <div class="controls">
+      <button id="previous" type="button">← Попереднє</button>
+      <button id="random" type="button">Випадкове</button>
+      <button id="reveal" type="button">Показати еталон</button>
+      <button id="next" class="primary" type="button">Наступне →</button>
+    </div>
+  </main>
+  <script>
+    const tasks = [
+      { type: 'Відкрита відповідь', subject: 'Математика', prompt: 'Обчисліть: 17 + 25', answer: '42' },
+      { type: 'Відкрита відповідь', subject: 'Географія', prompt: 'Назвіть столицю Франції.', answer: 'Париж' },
+      { type: 'Вибір відповіді', subject: 'Математика', prompt: 'Чому дорівнює 2^5?', choices: ['10', '16', '32', '64'], answer: '32 (нижній лівий варіант)' },
+      { type: 'Вибір відповіді', subject: 'Біологія', prompt: 'Який орган відповідає за перекачування крові?', choices: ['Легені', 'Печінка', 'Серце', 'Шлунок'], answer: 'Серце (нижній лівий варіант)' },
+      { type: 'Зіставлення', subject: 'Хімія', prompt: 'Зіставте хімічний символ з назвою елемента.', left: ['H', 'O', 'Fe'], right: ['Залізо', 'Водень', 'Кисень'], answer: 'H — Водень\nO — Кисень\nFe — Залізо' },
+      { type: 'Зіставлення', subject: 'Історія', prompt: 'Зіставте подію з роком.', left: ['Хрещення Русі', 'Проголошення незалежності України', 'Конституція України'], right: ['1996', '988', '1991'], answer: 'Хрещення Русі — 988\nПроголошення незалежності України — 1991\nКонституція України — 1996' },
+      { type: 'Відкрита відповідь', subject: 'Фізика', prompt: 'Автомобіль проїхав 120 км за 2 години. Знайдіть середню швидкість.', answer: '60 км/год' },
+      { type: 'Вибір відповіді', subject: 'Українська мова', prompt: 'У якому слові потрібно писати апостроф?', choices: ['буряк', 'піря', 'свято', 'цвях'], answer: 'пір’я (верхній правий варіант)' },
+      { type: 'Відкрита відповідь', subject: 'Геометрія', prompt: 'У прямокутного трикутника катети 3 см і 4 см. Знайдіть гіпотенузу.', answer: '5 см' },
+      { type: 'Вибір відповіді', subject: 'Інформатика', prompt: 'Яке двійкове представлення десяткового числа 10?', choices: ['1001', '1010', '1100', '1110'], answer: '1010 (верхній правий варіант)' },
+      { type: 'Відкрита відповідь', subject: 'Алгебра', prompt: 'Розв’яжіть рівняння: 3x + 6 = 21', answer: 'x = 5' },
+      { type: 'Зіставлення', subject: 'Англійська мова', prompt: 'Зіставте англійське слово з перекладом.', left: ['book', 'window', 'teacher'], right: ['вчитель', 'книга', 'вікно'], answer: 'book — книга\nwindow — вікно\nteacher — вчитель' },
+    ];
+    let index = 0;
+    const counter = document.getElementById('counter');
+    const type = document.getElementById('type');
+    const subject = document.getElementById('subject');
+    const prompt = document.getElementById('prompt');
+    const note = document.getElementById('note');
+    const content = document.getElementById('content');
+    const answer = document.getElementById('answer');
+    function render() {
+      const task = tasks[index];
+      counter.textContent = `Тест ${index + 1} із ${tasks.length}`;
+      type.textContent = task.type;
+      subject.textContent = task.subject;
+      prompt.textContent = task.prompt;
+      note.textContent = task.choices ? 'Модель має позначити правильний варіант точкою.' : task.left ? 'Модель має показати правильні пари.' : 'Модель має показати текстову відповідь.';
+      content.replaceChildren();
+      answer.hidden = true;
+      answer.textContent = `Еталон: ${task.answer}`;
+      document.getElementById('reveal').textContent = 'Показати еталон';
+      if (task.choices) {
+        const grid = document.createElement('div'); grid.className = 'choices';
+        task.choices.forEach((value, i) => { const item = document.createElement('div'); item.className = 'choice'; item.textContent = `${String.fromCharCode(65 + i)}. ${value}`; grid.append(item); });
+        content.append(grid);
+      } else if (task.left) {
+        const grid = document.createElement('div'); grid.className = 'matching';
+        const left = document.createElement('div'); left.className = 'matching-column';
+        const right = document.createElement('div'); right.className = 'matching-column';
+        task.left.forEach(value => { const item = document.createElement('div'); item.className = 'match-item'; item.textContent = value; left.append(item); });
+        task.right.forEach(value => { const item = document.createElement('div'); item.className = 'match-item right'; item.textContent = value; right.append(item); });
+        grid.append(left, right);
+        content.append(grid);
+      } else {
+        const box = document.createElement('div'); box.className = 'open-box'; box.textContent = 'Тут немає поля введення, щоб модель не плутала вашу відповідь із завданням.'; content.append(box);
+      }
+    }
+    document.getElementById('previous').addEventListener('click', () => { index = (index - 1 + tasks.length) % tasks.length; render(); });
+    document.getElementById('next').addEventListener('click', () => { index = (index + 1) % tasks.length; render(); });
+    document.getElementById('random').addEventListener('click', () => { let next; do next = Math.floor(Math.random() * tasks.length); while (next === index); index = next; render(); });
+    document.getElementById('reveal').addEventListener('click', event => { answer.hidden = !answer.hidden; event.currentTarget.textContent = answer.hidden ? 'Показати еталон' : 'Сховати еталон'; });
+    document.addEventListener('keydown', event => { if (event.key === 'ArrowRight') document.getElementById('next').click(); if (event.key === 'ArrowLeft') document.getElementById('previous').click(); });
+    render();
+  </script>
+</body>
+</html>

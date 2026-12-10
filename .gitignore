@@ -1,6 +1,12 @@
 node_modules/
 /dist/
 /Data/
+/quiet_help/.venv/
+/quiet_help/build/
+/quiet_help/dist/
+/quiet_help/QuietHelp.exe
+__pycache__/
+*.pyc
 preferences.json
 preferences.json.*.tmp
 .env*
